@@ -1,113 +1,108 @@
-# Week 4: Task Board - Layered Architecture
+# Week 5: Task Board - Client-Server Architecture
 
-โปรเจกต์นี้เป็นส่วนหนึ่งของรายวิชา **ENGSE207 – Software Architecture**  
-มีวัตถุประสงค์เพื่อพัฒนาและปรับปรุงระบบ **Task Board**  
-โดยใช้แนวคิด **Layered (3-Tier) Architecture**  
-เพื่อแยกความรับผิดชอบของระบบอย่างชัดเจน และเพิ่มความสามารถในการดูแลรักษาในระยะยาว
+## Overview
 
+This project demonstrates **Client-Server Architecture** with:
+- **Client (Frontend):** Runs on local machine
+- **Server (Backend):** Runs on Ubuntu VM
+- **Communication:** REST API over HTTP
 
-### Layers:
+## Architecture Comparison
 
-1. **Presentation Layer** (`src/controllers/`)
-   - จัดการ HTTP requests/responses
-   - ตรวจสอบรูปแบบข้อมูลเข้า
-   - จัดรูปแบบข้อมูลออก
-
-2. **Business Logic Layer** (`src/services/`)
-   - กฎทางธุรกิจและการตรวจสอบ
-   - การประสานงาน workflow
-   - การแปลงข้อมูล
-
-3. **Data Access Layer** (`src/repositories/`)
-   - การดำเนินการฐานข้อมูล
-   - ประมวลผล queries
-   - จัดเก็บข้อมูล
-
-## โครงสร้างโปรเจกต์
+### Week 4: Layered (Single Machine)
 ```
-week4-layered/
-├── src/
-│   ├── controllers/    # Presentation Layer
-│   ├── services/       # Business Logic Layer
-│   ├── repositories/   # Data Access Layer
-│   ├── models/         # Data Models
-│   └── middleware/     # Express middleware
-├── database/
-├── public/
-└── server.js
+Browser → Node.js (all layers) → Database
+        (localhost:3000)
 ```
-## การติดตั้ง
+### Week 5: Client-Server (Two Machines)
+```
+Local Browser    → Network → VM (Node.js) → Database
+(localhost:8080)             (192.168.56.101:3000)
+```
+## Project Structure
+```
+Local Machine:
+└── public/
+    ├── index.html    # Frontend UI
+    ├── style.css     # Styles
+    ├── app.js        # Client logic
+    └── config.js     # API configuration
 
+Virtual Machine:
+└── task-board-api/
+    ├── server.js           # Entry point
+    ├── ecosystem.config.js # PM2 config
+    ├── src/
+    │   ├── controllers/
+    │   ├── services/
+    │   └── repositories/
+    └── database/
+```
+
+## Setup Instructions
+
+### 1. VM Setup
+See [DEPLOYMENT.md](DEPLOYMENT.md)
+
+### 2. Local Frontend
 ```bash
-npm install
+cd public
+python -m http.server 8080
+# Open http://localhost:8080
 ```
 
-## การตั้งค่า
-
-สร้างไฟล์ `.env`:
-
-NODE_ENV=development
-PORT=3000
-DB_PATH=./database/tasks.db
-LOG_LEVEL=debug
-
-## การรัน
-
-```bash
-# Development
-npm run dev
-
-# Production
-npm start
+### 3. Configure API URL
+Edit `public/config.js`:
+```javascript
+const API_CONFIG = {
+    BASE_URL: 'http://YOUR_VM_IP:3000'
+};
 ```
 
-## API Endpoints
+## Technologies
 
-### Tasks
-- `GET /api/tasks` - ดึง tasks ทั้งหมด (พร้อมตัวกรอง)
-- `GET /api/tasks/:id` - ดึง task ตาม ID
-- `POST /api/tasks` - สร้าง task ใหม่
-- `PUT /api/tasks/:id` - อัพเดท task
-- `DELETE /api/tasks/:id` - ลบ task
+### Client (Local)
+- HTML5, CSS3, JavaScript (ES6+)
+- Fetch API for HTTP requests
 
-### Statistics
-- `GET /api/tasks/stats` - ดึงสถิติ tasks
-
-### Actions
-- `PATCH /api/tasks/:id/next-status` - เลื่อนไปสถานะถัดไป
-
-## กฎทางธุรกิจ
-
-1. ชื่อ task ต้องมี 3-100 ตัวอักษร
-2. งาน HIGH priority ต้องมีรายละเอียด
-3. ไม่สามารถเปลี่ยนงาน DONE กลับไปเป็น TODO
-4. สถานะที่ใช้ได้: TODO, IN_PROGRESS, DONE
-5. ระดับความสำคัญที่ใช้ได้: LOW, MEDIUM, HIGH
-
-## ข้อดีของ Layered Architecture
-
-✅ **Maintainability** - แก้ไข layers ที่ต้องการได้ง่าย  
-✅ **Testability** - ทดสอบแต่ละ layer ได้อิสระ  
-✅ **Reusability** - Layers สามารถนำกลับมาใช้ได้  
-✅ **Separation of Concerns** - หน้าที่ชัดเจน  
-✅ **Team Collaboration** - ทีมต่างๆ ทำงานใน layers ต่างกันได้
-
-## Trade-offs
-
-❌ **Complexity** - มีไฟล์และโครงสร้างมากขึ้น  
-❌ **Performance** - มี overhead จาก layers  
-❌ **Over-engineering** - อาจมากเกินไปสำหรับโปรเจกต์เล็ก
-
-## เทคโนโลยีที่ใช้
-
+### Server (VM)
+- Ubuntu Server 22.04 LTS
 - Node.js 20+
 - Express.js 4.18+
-- SQLite3 5.1+
-- dotenv
+- SQLite3
+- PM2 (Process Manager)
+- CORS (Cross-Origin Resource Sharing)
 
-## ผู้พัฒนา
+## API Documentation
 
-รัฐจิกาลณ์ กวงคำ
-- ENGSE207 สัปดาห์ที่ 4
+Base URL: `http://VM_IP:3000`
 
----
+### Endpoints
+
+#### Tasks
+- `GET /api/tasks` - Get all tasks
+- `GET /api/tasks/:id` - Get task by ID
+- `POST /api/tasks` - Create task
+- `PUT /api/tasks/:id` - Update task
+- `DELETE /api/tasks/:id` - Delete task
+
+#### Statistics
+- `GET /api/tasks/stats` - Get task statistics
+
+#### Actions
+- `PATCH /api/tasks/:id/next-status` - Move to next status
+
+### Example Request
+```javascript
+fetch('http://192.168.56.101:3000/api/tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        title: 'New Task',
+        description: 'Description',
+        priority: 'HIGH'
+    })
+})
+.then(r => r.json())
+.then(d => console.log(d));
+```
